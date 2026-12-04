@@ -19,7 +19,11 @@ OUT=$VX/private/boot-images
 SHIM=$HERE/../shim-test/shim
 die() { echo "FATAL: $*"; echo "EXIT CODE: 1"; exit 1; }
 mkdir -p "$IP" "$W/tools" "$W/research/ios26" "$W/out" "$OUT"
-cp "$VX"/refs/Bergamota/tools/{adt.py,mkadt.py,mkpayload.py} "$W/tools/"
+# Tools from the SAME Bergamota commit as the kernel (37a7a7a). HEAD (after 1e213d6, 2026-11-26, "Rename sweet to
+# bergamota everywhere") names the ADT nodes /bergamota-ufs, /bergamota-fbcon, while this kernel looks up /sweet-ufs:
+# with a HEAD ADT the UFS driver fails with ENXIO -> "IOFindBSDRoot: SWEET UFS root ufsroot0 unavailable: 6" (seen 2026-12-04).
+TOOLS_REF=${TOOLS_REF:-37a7a7a917fc09945ed2f7d1ae68b84d4525b4cb}
+for t in adt.py mkadt.py mkpayload.py; do git -C "$VX/refs/Bergamota" show "$TOOLS_REF:tools/$t" > "$W/tools/$t" || die "git show $t"; done
 # 1. DeviceTree from Apple's IPSW (range requests), checked against the SHA-384 in its BuildManifest
 if [ ! -f "$IP/DeviceTree.n104ap.im4p" ]; then
 	python3 -I "$HERE/fetch-ipsw-member.py" "$URL" Firmware/all_flash/DeviceTree.n104ap.im4p "$IP/DeviceTree.n104ap.im4p" || die fetch
@@ -37,6 +41,9 @@ python3 -I "$W/tools/adt.py" unwrap "$IP/DeviceTree.n104ap.im4p" "$IP/n104ap.adt
 ln -sfn "$IP/n104ap.adt" "$W/research/ios26/n104ap.adt"
 # 2. ADT (random-seed is new on every run, so the ADT and images are not bit-identical across runs)
 python3 -I "$W/tools/mkadt.py" "$OUT/sweet-n104-2x.adt" --highmem --display-scale 2 --points 414x896 --identity n104ap || die mkadt
+# every ADT node the kernel looks up by path must exist (kernel strings "/sweet-*" vs ADT node names)
+for n in sweet-ufs sweet-fbcon; do grep -aq "$n" "$OUT/sweet-n104-2x.adt" || die "ADT has no /$n node (tools from the wrong Bergamota commit?)"; done
+grep -aq 'bergamota-' "$OUT/sweet-n104-2x.adt" && die "ADT has bergamota-* nodes: tools are post-rename, the kernel uses sweet-*"
 # 3. payloads + shim images
 RW="debug=0xc serial=3 keepsyms=1 -noprogress rd=ufsroot0 ufsrw=1 rootrw=1 unentitled_ios_sim_launch=1 ignition_level=1 wdt_test=no_user_checkin launchd_unsecure_cache=1 wdt=-1 sweetusb=2 sweetarm64e=1 launchd_disable_all_timeouts=1 -v sweetearlyfb=1 cpus=8"
 RO=${RW/ ufsrw=1 rootrw=1/}
