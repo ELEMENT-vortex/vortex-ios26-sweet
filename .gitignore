@@ -2,3 +2,8 @@
 logs/*.log
 logs/*.txt
 shim-test/
+# Phone logs, webcam photos and kernel dumps stay local (device identifiers, surroundings)
+logs/
+# Built iOS binaries (rebuild from userspace/*/*.c)
+userspace/*/vxreboot
+userspace/*/vxdmesg
