@@ -6,6 +6,7 @@
 #   - insmod of the hfsplus.ko built from linux-msft-wsl-6.18.58.1 (the WSL kernel has no HFS+), only if vermagic matches
 #   - truncate + mkfs.hfsplus of an IMAGE FILE, losetup of that file, mount -t hfsplus, apfs-fuse of the IPSW dmgs,
 #     bind mounts, umount, fsck.hfsplus -n; all under ~/VORTEX-IOS26/private/ios26-root. No real disk is touched.
+# Resume after a failure in a later stage: sudo -E env STAGES=tweaks,seal,verify,simg bash THIS_SCRIPT
 # Nothing is downloaded as root: dmgs (Apple CDN, decrypted with ipsw), ldid (pinned SHA-256) and berga-tools-v3
 # (manifest verified) were fetched beforehand as the normal user.
 set -u -o pipefail
@@ -39,12 +40,14 @@ else
 	echo "hfsplus loaded"
 fi
 echo "== renegade root"
-export PATH=$T/src/apfs-fuse/build:$T/rootdev/sbin:$T/rootdev/usr/sbin:$T/rootdev/usr/bin:$T/hostbin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+export PATH=$T/rootbin:$T/src/apfs-fuse/build:$T/rootdev/sbin:$T/rootdev/usr/sbin:$T/rootdev/usr/bin:$T/hostbin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 export RENEGADE_TARGET=ios26 RENEGADE_TOOLS_CACHE=$VX/private/berga-tools-cache RENEGADE_MIN_FREE_GB=10
 for b in apfs-fuse mkfs.hfsplus fsck.hfsplus dropbearkey losetup mount; do command -v $b >/dev/null || die "$b not on PATH"; done
 cd "$W" || die "no $W"
 start=$(date +%s)
-python3 -I tools/renegade/mkroot-full.py --size 24g --no-jb; rc=$?
+# STAGES=tweaks,seal,verify,simg resumes on an image whose copy/macho/cache stages are done (as DC28088 finish-root.sh)
+STAGES=${STAGES:-copy,macho,cache,tweaks,seal,verify,simg}; echo "stages: $STAGES"
+python3 -I tools/renegade/mkroot-full.py --size 24g --no-jb --stages "$STAGES"; rc=$?
 echo "renegade rc=$rc after $(( ($(date +%s) - start) / 60 )) min"
 # leave nothing mounted, give the files back to the user
 for m in $(findmnt -rn -o TARGET | grep "^$P/" | sort -r); do umount "$m" 2>/dev/null || fusermount3 -u "$m" 2>/dev/null; done
