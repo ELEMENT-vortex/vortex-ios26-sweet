@@ -1,0 +1,44 @@
+/dts-v1/;
+
+// Xiaomi Redmi Note 10 Pro (sweet). Started by tools/boards.py new from sweet-boot.dts.
+// Every value here is to be checked against the device before it is relied on (Documentation/porting.md).
+/ {
+	name = "sweet";                         // what the loader puts in /chosen/darwin-board
+	description = "Xiaomi Redmi Note 10 Pro (sweet)";
+	soc = "sm7150";
+
+	// Nothing yet: a feature is listed once its driver has been seen to work on this board
+	// (Documentation/porting.md goes through them in the order to try).
+	features = <>;
+
+	// Panel (from the stock dtbo, board-id 0x2e "SWEET"): Xiaomi 37 02 0a/0b, video mode, DSC, 1080x2400.
+	// ios-sweet runs it as a continuous-splash framebuffer left by ABL at 0x9c000000 (NOTES, dipa README).
+	backlight {
+		type = "soft";
+	};
+
+	// The keys, for the feature "buttons-pmic" (not listed in features yet: not seen under this kernel).
+	// Values are the PPIDs the ios-sweet driver uses on the phone (xnu/patches/0060, keys_find_apid):
+	// power and volume down on the PM6150 PON (SID 0, 0x0800), volume up on PM6150L GPIO2 (SID 4, 0xc100).
+	buttons {
+		pon = <0x008>;
+		pon-name = "the PM6150's power-on block";
+		volume-up = <0x4c1>;
+		volume-up-name = "GPIO2 of the PM6150L";
+	};
+
+	// The PMIC's real-time clock, read once at boot (rtc=0 leaves it alone): SPMI slave << 8 | the high byte
+	// of its RTC_RW block's registers.
+	rtc {
+		peripheral = <0x060>;
+		name = "the PM6150's RTC";
+	};
+
+	// The audio DSP, for the feature "adsp": its reserved memory is from the tree; the directory with
+	// this phone's adsp.mdt and its parts is yours to name (arch/arm64/boot/dts/_template/board.dts).
+	// adsp {
+		// firmware = "fw-audio-sweet";
+		// memory = <0x95700000>;
+		// memory-size = <0x01e00000>;
+	// };
+};

@@ -1,0 +1,4 @@
+# Build logs are kept on disk (BUILD-REPORT.md cites them) but are large; tracked selectively.
+logs/*.log
+logs/*.txt
+shim-test/
