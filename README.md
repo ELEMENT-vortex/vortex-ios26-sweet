@@ -1,4 +1,4 @@
-# VORTEX-IOS26-SWEET
+# IOS26-SWEET
 
 Port experimental de **iOS 26.6.2 (23G90)** al **Redmi Note 10 Pro (sweet, SM7150 / Snapdragon 732G)**, sobre el
 trabajo de DC28088 (`ios-sweet`, a669078) y Bergamota (37a7a7a), con XNU `xnu-12377.121.6`.
